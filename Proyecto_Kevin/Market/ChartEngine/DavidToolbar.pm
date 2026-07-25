@@ -310,6 +310,7 @@ sub _toggle_overlay {
             zigzag_mtf2_david => 'zigzag_mtf2',
             liquidity_david   => 'liquidity',
             fibonacci_david   => 'fibonacci',
+            anchored_vwap_david => 'avwap',
         }->{$key};
         my $ind = $ind_key ? $self->{indicator_refs}{$ind_key} : undef;
         my $md  = $ce->{market_data};
@@ -320,6 +321,7 @@ sub _toggle_overlay {
                 zigzag_mtf2 => 'zigzag_mtf2_david',
                 liquidity   => 'liquidity_david',
                 fibonacci   => 'fibonacci_david',
+                avwap       => 'anchored_vwap_david',
             }->{$ind_key};
 
             my $needs = $self->_david_indicator_needs_recompute($ind, $md, $reg_name);
