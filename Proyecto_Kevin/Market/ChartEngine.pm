@@ -69,6 +69,9 @@ use Market::Overlays::FibonacciDavidOverlay;
 use Market::Overlays::LiquidityDavidOverlay;
 use Market::ChartEngine::DavidToolbar;
 
+use Market::Indicators::AnchoredVWAPDavid;
+use Market::Overlays::AnchoredVWAPDavidOverlay;
+
 sub new {
     my ($class, %args) = @_;
     my $canvas            = $args{canvas};
@@ -203,6 +206,14 @@ sub new {
         source_zzvp2 => $zzvp2d_ind,   # modo auto usa pivots del ZigZagVP2
         mode         => 'auto',
     );
+    my $avwapd_ind = Market::Indicators::AnchoredVWAPDavid->new(
+    market_data => $market_data,
+    mode        => 'auto',
+    );
+    my $avwapd_ov = Market::Overlays::AnchoredVWAPDavidOverlay->new( source => $avwapd_ind );
+
+
+
     # Liquidity David: reusar el ATR ya calculado por Kevin (si disponible)
     my $atr_existing = ($indicator_manager && $indicator_manager->can('get'))
         ? $indicator_manager->get('atr')
@@ -243,6 +254,10 @@ sub new {
         anchored_vwap_overlay => $anchored_vwap_overlay,
         dsvwap_overlay       => $dsvwap_overlay,
         fibonacci_overlay    => $fibonacci_overlay,
+
+        avwapd_overlay => $avwapd_ov,
+        avwapd_ind     => $avwapd_ind,
+
         supply_demand_overlay => $supply_demand_overlay,
         trend_channel_overlay    => $trend_channel_overlay,
         trailing_extremes_overlay => $trailing_extremes_overlay,
@@ -306,6 +321,9 @@ sub new {
     $self->{atr_panel}->set_scale($atr_scale);
     $self->{overlay_manager}->initialize() if $self->{overlay_manager} && $self->{overlay_manager}->can('initialize');
     $self->{replay_controller}->initialize() if $self->{replay_controller} && $self->{replay_controller}->can('initialize');
+
+    $self->{indicator_manager}->register('anchored_vwap_david', $avwapd_ind, lazy_tf => 1);
+
     $self->{timeframe_manager}->initialize() if $self->{timeframe_manager} && $self->{timeframe_manager}->can('initialize');
     $self->{viewport_controller}->initialize() if $self->{viewport_controller} && $self->{viewport_controller}->can('initialize');
     $self->_register_overlays();
@@ -340,12 +358,14 @@ sub new {
                 zigzag_mtf2 => $zzmtf2d_ind,
                 fibonacci   => $fibd_ind,
                 liquidity   => $liqd_ind,
+                avwap       => $avwapd_ind,
             },
             overlay_refs => {
                 zigzag_vp2  => $zzvp2d_ov,
                 zigzag_mtf2 => $zzmtf2d_ov,
                 fibonacci   => $fibd_ov,
                 liquidity   => $liqd_ov,
+                avwap       => $avwapd_ov,
             },
         );
         $self->{david_toolbar}->build();

@@ -131,6 +131,49 @@ sub build {
     $self->_build_toggle_btn( $row2, 'fibonacci_david', 'Fibonacci', C_FIB );
     $self->_build_toggle_btn( $row2, 'liquidity_david', 'Liquidity', C_LIQ );
 
+
+    # VWAP BOTONES
+    my $row3 = $controls->Frame( -background => $bg )->pack(
+    -side => 'top', -fill => 'x', -pady => 2,
+);
+$self->_build_toggle_btn( $row3, 'anchored_vwap_david', 'AVWAP', '#2962ff' );
+
+my $btn_avwap_auto = $row3->Button(
+    -text => 'Auto', -background => BG_BTN, -foreground => '#26a69a',
+    -font => FONT_TF, -relief => 'flat', -padx => 6, -pady => 2,
+)->pack( -side => 'left', -padx => 2 );
+my $btn_avwap_manual = $row3->Button(
+    -text => 'Manual (clic vela)', -background => BG_BTN, -foreground => FG_DIM,
+    -font => FONT_TF, -relief => 'flat', -padx => 6, -pady => 2,
+)->pack( -side => 'left', -padx => 2 );
+
+$btn_avwap_auto->configure( -command => sub {
+    my $ind = $self->{indicator_refs}{avwap};
+    $ind->set_mode('auto') if $ind && $ind->can('set_mode');
+    $btn_avwap_auto->configure( -foreground => '#26a69a' );
+    $btn_avwap_manual->configure( -foreground => FG_DIM );
+    $self->{chart_engine}->request_render() if $self->{chart_engine};
+});
+$btn_avwap_manual->configure( -command => sub {
+    my $ind = $self->{indicator_refs}{avwap};
+    $ind->set_mode('manual') if $ind && $ind->can('set_mode');
+    $btn_avwap_auto->configure( -foreground => FG_DIM );
+    $btn_avwap_manual->configure( -foreground => '#ef5350' );
+});
+
+for my $band (qw(band1 band2 band3)) {
+    my $label = 'D' . substr($band, -1);
+    $row3->Button(
+        -text => $label, -background => BG_BTN, -foreground => FG_DIM,
+        -font => FONT_TF, -relief => 'flat', -padx => 4, -pady => 2,
+        -command => sub {
+            my $ov = $self->{overlay_refs}{avwap};
+            $ov->set_flag("show_$band", !$ov->{"show_$band"}) if $ov;
+            $self->{chart_engine}->request_render() if $self->{chart_engine};
+        },
+    )->pack( -side => 'left', -padx => 1 );
+}
+
     return $self;
 }
 
@@ -407,6 +450,21 @@ sub handle_fibonacci_click {
     my $fib_ov = $self->{overlay_refs}{fibonacci};
     return unless $fib_ov && $fib_ov->can('handle_click');
     $fib_ov->handle_click($index);
+    $self->{chart_engine}->request_render() if $self->{chart_engine};
+}
+
+sub is_avwap_manual_mode {
+    my ($self) = @_;
+    my $ov = $self->{overlay_refs}{avwap};
+    return 0 unless $ov && $ov->can('is_manual_mode');
+    return $ov->is_manual_mode();
+}
+
+sub handle_avwap_click {
+    my ( $self, $index ) = @_;
+    my $ov = $self->{overlay_refs}{avwap};
+    return unless $ov && $ov->can('handle_click');
+    $ov->handle_click($index);
     $self->{chart_engine}->request_render() if $self->{chart_engine};
 }
 

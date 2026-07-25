@@ -382,6 +382,8 @@ sub _register_overlays {
         [zigzag_mtf2_david => $self->{zzmtf2d_overlay}, 1],
         [fibonacci_david   => $self->{fibd_overlay},    1],
         [liquidity_david   => $self->{liqd_overlay},    1],
+
+        [anchored_vwap_david => $self->{avwapd_overlay}, 1],
     );
 
     for my $entry (@overlays) {
