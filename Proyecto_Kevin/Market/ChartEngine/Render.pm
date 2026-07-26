@@ -196,6 +196,9 @@ sub render {
 sub _draw_overlays {
     my ($self) = @_;
     return unless $self->{canvas};
+    
+    $self->{david_toolbar}->recompute_if_needed($self->{market_data}) if $self->{david_toolbar};
+
     return unless $self->{overlay_manager};
 
     # Limpiar capas desactivadas. Las capas activas gestionan su propio diff:

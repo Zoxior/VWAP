@@ -378,11 +378,12 @@ sub new {
     # no se construye (el resto del sistema funciona sin el).
     if ( my $toolbar_parent = $args{david_toolbar_parent} ) {
         $self->{david_toolbar} = Market::ChartEngine::DavidToolbar->new(
-            parent           => $toolbar_parent,
-            overlay_manager  => $self->{overlay_manager},
-            chart_engine     => $self,
-            overlay_settings => $overlay_settings,
-            indicator_refs   => {
+            parent            => $toolbar_parent,
+            overlay_manager   => $self->{overlay_manager},
+            chart_engine      => $self,
+            overlay_settings  => $overlay_settings,
+            replay_controller => $self->{replay_controller},
+            indicator_refs    => {
                 zigzag_vp2  => $zzvp2d_ind,
                 zigzag_mtf2 => $zzmtf2d_ind,
                 fibonacci   => $fibd_ind,

@@ -58,6 +58,9 @@ sub new {
         overlay_refs    => $args{overlay_refs}    || {},
         # Referencia a OverlaySettings (opcional, para persistencia)
         overlay_settings => $args{overlay_settings},
+        
+        # Controlador de replay
+        replay_controller => $args{replay_controller},
 
         # Estado interno de cada boton
         _state => {
@@ -411,7 +414,8 @@ sub _toggle_overlay {
                             }
                         }
                     }
-                    $im->rebuild_one($reg_name, $md);
+                    $ind->reset() if $ind->can('reset');
+                    $ind->recompute($md, $self->{_pending_limit}{$reg_name});
                 }
                 elsif ( $ind->can('recompute') ) {
                     $ind->recompute($md);
@@ -467,15 +471,19 @@ sub _select_tf {
     }
 }
 
-# True si hay que recalcular (vacio o size/tf distinto al ultimo compute).
-# En replay el size esta recortado: exigir buffer EXACTO (nunca >=), si no
-# se reutilizarian segmentos calculados con velas futuras.
 sub _david_indicator_needs_recompute {
     my ( $self, $ind, $md, $reg_name ) = @_;
     return 1 unless $ind && $md;
 
-    my $size = $md->can('size') ? ($md->size // 0) : 0;
-    return 1 if $size <= 0;
+    my $total = $md->can('size') ? ($md->size // 0) : 0;
+    return 1 if $total <= 0;
+
+    my $size = $total;
+    my $rc = $self->{replay_controller};
+    if ( $rc && $rc->can('visible_limit') ) {
+        my $vl = $rc->visible_limit($total);
+        $size = $vl if defined $vl && $vl >= 0 && $vl < $total;
+    }
 
     my $tf = '';
     if ($reg_name && $reg_name eq 'zigzag_mtf2_david' && $ind->can('get_resolution')) {
@@ -489,15 +497,8 @@ sub _david_indicator_needs_recompute {
     my $fp = $ind->{_kevin_computed_fp};
     return 0 if defined $fp && $fp eq $want;
 
-    # Sin fingerprint: caliente solo si el buffer coincide EXACTO con size
-    if ($ind->can('get_segments')) {
-        my $segs = $ind->get_segments || [];
-        my $buf  = $ind->{_c} || [];
-        if (@$segs && @$buf == $size) {
-            $ind->{_kevin_computed_fp} = $want;
-            return 0;
-        }
-    }
+    $ind->{_kevin_computed_fp} = $want;
+    $self->{_pending_limit}{$reg_name} = $size;   # <-- guardamos el limite para el recompute
     return 1;
 }
 
@@ -556,6 +557,20 @@ sub handle_anchored_vp_click {
     $ov->handle_click($index);
     $self->{_select_armed}{anchored_vp} = 0;
     $self->{chart_engine}->request_render() if $self->{chart_engine};
+}
+
+sub recompute_if_needed {
+    my ( $self, $md ) = @_;
+    return unless $md;
+    my $im = $self->{chart_engine} && $self->{chart_engine}->{indicator_manager};
+    return unless $im;
+
+    my $ind = $im->get('zigzag_vp2_david');
+    return unless $ind;
+    if ( $self->_david_indicator_needs_recompute( $ind, $md, 'zigzag_vp2_david' ) ) {
+        $ind->reset() if $ind->can('reset');
+        $ind->recompute( $md, $self->{_pending_limit}{zigzag_vp2_david} );
+    }
 }
 
 1;
