@@ -2,7 +2,7 @@
 ob_external_count=10
 ob_internal_count=10
 show_anchored_volume_profile_david=0
-show_anchored_vp_david=1
+show_anchored_vp_david=0
 show_anchored_vwap=0
 show_anchored_vwap_david=1
 show_avp_pivots_david=0
@@ -37,7 +37,7 @@ show_monthly_levels=0
 show_ob_external=0
 show_ob_internal=0
 show_orderblocks=0
-show_pivot_anchors_david=1
+show_pivot_anchors_david=0
 show_premium_discount=0
 show_runs=0
 show_signals=0
