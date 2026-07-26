@@ -71,6 +71,8 @@ sub new {
 
         # Widgets (se almacenan para poder actualizar textos/colores)
         _btns => {},
+
+        _select_armed => {},   # flags de un solo uso: 'avwap' => 1/0, 'anchored_vp' => 1/0
     };
     bless $self, $class;
     return $self;
@@ -131,48 +133,94 @@ sub build {
     $self->_build_toggle_btn( $row2, 'fibonacci_david', 'Fibonacci', C_FIB );
     $self->_build_toggle_btn( $row2, 'liquidity_david', 'Liquidity', C_LIQ );
 
-
-    # VWAP BOTONES
+    # ── Fila 3: VWAP ────────────────────────────────────────────────────────
     my $row3 = $controls->Frame( -background => $bg )->pack(
-    -side => 'top', -fill => 'x', -pady => 2,
-);
-$self->_build_toggle_btn( $row3, 'anchored_vwap_david', 'AVWAP', '#2962ff' );
+        -side => 'top', -fill => 'x', -pady => 2,
+    );
+    $self->_build_toggle_btn( $row3, 'anchored_vwap_david', 'AVWAP', '#2962ff' );
 
-my $btn_avwap_auto = $row3->Button(
-    -text => 'Auto', -background => BG_BTN, -foreground => '#26a69a',
-    -font => FONT_TF, -relief => 'flat', -padx => 6, -pady => 2,
-)->pack( -side => 'left', -padx => 2 );
-my $btn_avwap_manual = $row3->Button(
-    -text => 'Manual (clic vela)', -background => BG_BTN, -foreground => FG_DIM,
-    -font => FONT_TF, -relief => 'flat', -padx => 6, -pady => 2,
-)->pack( -side => 'left', -padx => 2 );
+    my $btn_avwap_auto = $row3->Button(
+        -text => 'Auto', -background => BG_BTN, -foreground => '#26a69a',
+        -font => FONT_TF, -relief => 'flat', -padx => 6, -pady => 2,
+    )->pack( -side => 'left', -padx => 2 );
+    my $btn_avwap_manual = $row3->Button(
+        -text => 'Manual (clic vela)', -background => BG_BTN, -foreground => FG_DIM,
+        -font => FONT_TF, -relief => 'flat', -padx => 6, -pady => 2,
+    )->pack( -side => 'left', -padx => 2 );
 
-$btn_avwap_auto->configure( -command => sub {
-    my $ind = $self->{indicator_refs}{avwap};
-    $ind->set_mode('auto') if $ind && $ind->can('set_mode');
-    $btn_avwap_auto->configure( -foreground => '#26a69a' );
-    $btn_avwap_manual->configure( -foreground => FG_DIM );
-    $self->{chart_engine}->request_render() if $self->{chart_engine};
-});
-$btn_avwap_manual->configure( -command => sub {
-    my $ind = $self->{indicator_refs}{avwap};
-    $ind->set_mode('manual') if $ind && $ind->can('set_mode');
-    $btn_avwap_auto->configure( -foreground => FG_DIM );
-    $btn_avwap_manual->configure( -foreground => '#ef5350' );
-});
+    $btn_avwap_auto->configure( -command => sub {
+        my $ind = $self->{indicator_refs}{avwap};
+        $ind->set_mode('auto') if $ind && $ind->can('set_mode');
+        $btn_avwap_auto->configure( -foreground => '#26a69a' );
+        $btn_avwap_manual->configure( -foreground => FG_DIM );
+        $self->{chart_engine}->request_render() if $self->{chart_engine};
+    });
+    $btn_avwap_manual->configure( -command => sub {
+        my $ind = $self->{indicator_refs}{avwap};
+        $ind->set_mode('manual') if $ind && $ind->can('set_mode');
+        $self->{_select_armed}{avwap} = 1;   # se arma para el PROXIMO clic
+        $btn_avwap_auto->configure( -foreground => FG_DIM );
+        $btn_avwap_manual->configure( -foreground => '#ef5350' );
+    });
 
-for my $band (qw(band1 band2 band3)) {
-    my $label = 'D' . substr($band, -1);
-    $row3->Button(
-        -text => $label, -background => BG_BTN, -foreground => FG_DIM,
-        -font => FONT_TF, -relief => 'flat', -padx => 4, -pady => 2,
+    for my $band (qw(band1 band2 band3)) {
+        my $label = 'D' . substr($band, -1);
+        $row3->Button(
+            -text => $label, -background => BG_BTN, -foreground => FG_DIM,
+            -font => FONT_TF, -relief => 'flat', -padx => 4, -pady => 2,
+            -command => sub {
+                my $ov = $self->{overlay_refs}{avwap};
+                $ov->set_flag("show_$band", !$ov->{"show_$band"}) if $ov;
+                $self->{chart_engine}->request_render() if $self->{chart_engine};
+            },
+        )->pack( -side => 'left', -padx => 1 );
+    }
+
+    # ── Fila 4: AVP y Pivotes ───────────────────────────────────────────────
+    my $row4 = $controls->Frame( -background => $bg )->pack(
+        -side => 'top', -fill => 'x', -pady => 2,
+    );
+    $self->_build_toggle_btn( $row4, 'pivot_anchors_david', 'Pivotes', '#ffd700' );
+    $self->_build_toggle_btn( $row4, 'anchored_vp_david', 'AVP', '#ffd700' );
+
+    $row4->Label( -text => 'Filas:', -background => $bg, -foreground => FG_DIM, -font => FONT_TF )
+        ->pack( -side => 'left', -padx => 4 );
+    my $avp_scale = $row4->Scale(
+        -from => 10, -to => 100, -resolution => 1, -orient => 'horizontal',
+        -length => 90, -showvalue => 1, -font => FONT_TF,
         -command => sub {
-            my $ov = $self->{overlay_refs}{avwap};
-            $ov->set_flag("show_$band", !$ov->{"show_$band"}) if $ov;
+            my ($val) = @_;
+            my $ind = $self->{indicator_refs}{anchored_vp};
+            $ind->set_row_count($val + 0) if $ind;
             $self->{chart_engine}->request_render() if $self->{chart_engine};
         },
-    )->pack( -side => 'left', -padx => 1 );
-}
+    )->pack( -side => 'left', -padx => 2 );
+    $avp_scale->set( $self->{indicator_refs}{anchored_vp}{row_count} // 24 );
+
+    my $btn_avp_auto = $row4->Button(
+        -text => 'Auto', -background => BG_BTN, -foreground => '#26a69a',
+        -font => FONT_TF, -relief => 'flat', -padx => 6, -pady => 2,
+    )->pack( -side => 'left', -padx => 2 );
+    my $btn_avp_manual = $row4->Button(
+        -text => 'Manual (clic vela)', -background => BG_BTN, -foreground => FG_DIM,
+        -font => FONT_TF, -relief => 'flat', -padx => 6, -pady => 2,
+    )->pack( -side => 'left', -padx => 2 );
+
+    $btn_avp_auto->configure( -command => sub {
+        my $ind = $self->{indicator_refs}{anchored_vp};
+        $ind->set_mode('auto') if $ind;
+        $self->{_select_armed}{anchored_vp} = 0;
+        $btn_avp_auto->configure( -foreground => '#26a69a' );
+        $btn_avp_manual->configure( -foreground => FG_DIM );
+        $self->{chart_engine}->request_render() if $self->{chart_engine};
+    });
+    $btn_avp_manual->configure( -command => sub {
+        my $ind = $self->{indicator_refs}{anchored_vp};
+        $ind->set_mode('manual') if $ind;
+        $self->{_select_armed}{anchored_vp} = 1;   # se arma para el PROXIMO clic
+        $btn_avp_auto->configure( -foreground => FG_DIM );
+        $btn_avp_manual->configure( -foreground => '#ef5350' );
+    });
 
     return $self;
 }
@@ -311,6 +359,9 @@ sub _toggle_overlay {
             liquidity_david   => 'liquidity',
             fibonacci_david   => 'fibonacci',
             anchored_vwap_david => 'avwap',
+            pivot_anchors_david => 'pivot_anchors',   
+            anchored_vp_david   => 'anchored_vp',    
+
         }->{$key};
         my $ind = $ind_key ? $self->{indicator_refs}{$ind_key} : undef;
         my $md  = $ce->{market_data};
@@ -322,6 +373,9 @@ sub _toggle_overlay {
                 liquidity   => 'liquidity_david',
                 fibonacci   => 'fibonacci_david',
                 avwap       => 'anchored_vwap_david',
+                pivot_anchors => 'pivot_anchors_david',  
+                anchored_vp   => 'anchored_vp_david',     
+
             }->{$ind_key};
 
             my $needs = $self->_david_indicator_needs_recompute($ind, $md, $reg_name);
@@ -457,9 +511,7 @@ sub handle_fibonacci_click {
 
 sub is_avwap_manual_mode {
     my ($self) = @_;
-    my $ov = $self->{overlay_refs}{avwap};
-    return 0 unless $ov && $ov->can('is_manual_mode');
-    return $ov->is_manual_mode();
+    return $self->{_select_armed}{avwap} ? 1 : 0;
 }
 
 sub handle_avwap_click {
@@ -467,6 +519,21 @@ sub handle_avwap_click {
     my $ov = $self->{overlay_refs}{avwap};
     return unless $ov && $ov->can('handle_click');
     $ov->handle_click($index);
+    $self->{_select_armed}{avwap} = 0;   # desarma: el siguiente clic ya no ancla
+    $self->{chart_engine}->request_render() if $self->{chart_engine};
+}
+
+sub is_anchored_vp_manual_mode {
+    my ($self) = @_;
+    return $self->{_select_armed}{anchored_vp} ? 1 : 0;
+}
+
+sub handle_anchored_vp_click {
+    my ( $self, $index ) = @_;
+    my $ov = $self->{overlay_refs}{anchored_vp};
+    return unless $ov && $ov->can('handle_click');
+    $ov->handle_click($index);
+    $self->{_select_armed}{anchored_vp} = 0;
     $self->{chart_engine}->request_render() if $self->{chart_engine};
 }
 

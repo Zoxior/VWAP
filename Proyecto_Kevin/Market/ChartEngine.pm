@@ -72,6 +72,12 @@ use Market::ChartEngine::DavidToolbar;
 use Market::Indicators::AnchoredVWAPDavid;
 use Market::Overlays::AnchoredVWAPDavidOverlay;
 
+use Market::Indicators::PivotAnchorsDavid;
+use Market::Overlays::PivotAnchorsDavidOverlay;
+use Market::Indicators::AnchoredVolumeProfileDavid;
+use Market::Overlays::AnchoredVolumeProfileDavidOverlay;
+
+
 sub new {
     my ($class, %args) = @_;
     my $canvas            = $args{canvas};
@@ -211,7 +217,14 @@ sub new {
     mode        => 'auto',
     );
     my $avwapd_ov = Market::Overlays::AnchoredVWAPDavidOverlay->new( source => $avwapd_ind );
+    my $pivotd_ind = Market::Indicators::PivotAnchorsDavid->new();
+    my $pivotd_ov  = Market::Overlays::PivotAnchorsDavidOverlay->new( source => $pivotd_ind );
 
+    my $avpd_ind = Market::Indicators::AnchoredVolumeProfileDavid->new(
+        market_data => $market_data,
+        mode        => 'auto',
+    );
+    my $avpd_ov = Market::Overlays::AnchoredVolumeProfileDavidOverlay->new( source => $avpd_ind );
 
 
     # Liquidity David: reusar el ATR ya calculado por Kevin (si disponible)
@@ -244,6 +257,15 @@ sub new {
         atr_panel            => $args{atr_panel}   || Market::Panels::ATRPanel->new(),
         price_scale          => $price_scale,
         atr_scale            => $atr_scale,
+
+
+        pivotd_overlay => $pivotd_ov,
+        pivotd_ind     => $pivotd_ind,
+        avpd_overlay   => $avpd_ov,
+        avpd_ind       => $avpd_ind,
+
+
+
         # Overlays (render)
         liquidity_overlay    => $liquidity_overlay,
         structure_overlay    => $structure_overlay,
@@ -323,6 +345,8 @@ sub new {
     $self->{replay_controller}->initialize() if $self->{replay_controller} && $self->{replay_controller}->can('initialize');
 
     $self->{indicator_manager}->register('anchored_vwap_david', $avwapd_ind, lazy_tf => 1);
+    $self->{indicator_manager}->register('pivot_anchors_david', $pivotd_ind, lazy_tf => 1);
+    $self->{indicator_manager}->register('anchored_vp_david', $avpd_ind, lazy_tf => 1);
 
     $self->{timeframe_manager}->initialize() if $self->{timeframe_manager} && $self->{timeframe_manager}->can('initialize');
     $self->{viewport_controller}->initialize() if $self->{viewport_controller} && $self->{viewport_controller}->can('initialize');
@@ -359,6 +383,8 @@ sub new {
                 fibonacci   => $fibd_ind,
                 liquidity   => $liqd_ind,
                 avwap       => $avwapd_ind,
+                pivot_anchors => $pivotd_ind,   # indicator_refs
+                anchored_vp   => $avpd_ind,     # indicator_refs
             },
             overlay_refs => {
                 zigzag_vp2  => $zzvp2d_ov,
@@ -366,6 +392,8 @@ sub new {
                 fibonacci   => $fibd_ov,
                 liquidity   => $liqd_ov,
                 avwap       => $avwapd_ov,
+                pivot_anchors => $pivotd_ov,    # overlay_refs
+                anchored_vp   => $avpd_ov,      # overlay_refs
             },
         );
         $self->{david_toolbar}->build();

@@ -384,6 +384,10 @@ sub _register_overlays {
         [liquidity_david   => $self->{liqd_overlay},    1],
 
         [anchored_vwap_david => $self->{avwapd_overlay}, 1],
+
+
+        [pivot_anchors_david => $self->{pivotd_overlay}, 1],
+        [anchored_vp_david   => $self->{avpd_overlay}, 1],
     );
 
     for my $entry (@overlays) {
