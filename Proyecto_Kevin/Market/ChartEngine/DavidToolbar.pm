@@ -65,6 +65,7 @@ sub new {
             zigzag_mtf2_david  => 0,
             fibonacci_david    => 0,
             liquidity_david    => 0,
+            smc2_ob_fvg        => 0,
         },
         _current_tf      => '5m',   # temporalidad por defecto del ZigZag Int
         _toolbar_visible => 1,
@@ -222,6 +223,24 @@ sub build {
         $btn_avp_manual->configure( -foreground => '#ef5350' );
     });
 
+    # ── Fila 5: SMC Structures 2 ──────────────────────────────────────────────
+    my $row5 = $controls->Frame( -background => $bg )->pack(
+        -side => 'top', -fill => 'x', -pady => 2,
+    );
+    $self->_build_toggle_btn( $row5, 'smc2_ob_fvg', 'FVG', '#26a69a' );
+    for my $pair ( ['ob_swing' => 'OB Swing'], ['ob_internal' => 'OB Internal'] ) {
+        my ( $flag, $label ) = @$pair;
+        $row5->Button(
+            -text => $label, -background => BG_BTN, -foreground => FG_DIM,
+            -font => FONT_TF, -relief => 'flat', -padx => 6, -pady => 2,
+            -command => sub {
+                my $ov = $self->{overlay_refs}{smc2};
+                $ov->set_flag("show_$flag", !$ov->{"show_$flag"}) if $ov;
+                $self->{chart_engine}->request_render() if $self->{chart_engine};
+            },
+        )->pack( -side => 'left', -padx => 2 );
+    }
+
     return $self;
 }
 
@@ -361,6 +380,7 @@ sub _toggle_overlay {
             anchored_vwap_david => 'avwap',
             pivot_anchors_david => 'pivot_anchors',   
             anchored_vp_david   => 'anchored_vp',    
+            smc2_ob_fvg         => 'smc2',
 
         }->{$key};
         my $ind = $ind_key ? $self->{indicator_refs}{$ind_key} : undef;
@@ -375,6 +395,7 @@ sub _toggle_overlay {
                 avwap       => 'anchored_vwap_david',
                 pivot_anchors => 'pivot_anchors_david',  
                 anchored_vp   => 'anchored_vp_david',     
+                smc2          => 'smc2',
 
             }->{$ind_key};
 

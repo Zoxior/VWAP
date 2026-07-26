@@ -388,6 +388,7 @@ sub _register_overlays {
 
         [pivot_anchors_david => $self->{pivotd_overlay}, 1],
         [anchored_vp_david   => $self->{avpd_overlay}, 1],
+        [smc2_ob_fvg         => $self->{smc2_overlay}, 1],
     );
 
     for my $entry (@overlays) {
